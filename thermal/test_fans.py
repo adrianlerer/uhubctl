@@ -52,11 +52,30 @@ class ThermalTests(unittest.TestCase):
                 fans.sample(SimpleNamespace(directory=p, mount=p, machine="M2"))
             self.assertEqual(list(p.iterdir()), [])
 
+    def test_chip_mismatch_and_unknown_fail_closed(self):
+        with patch("fans.hardware_chip", return_value="Apple M5 Max"):
+            fans.require_machine("M5")
+            with self.assertRaisesRegex(SystemExit, "Apple M2 Pro"):
+                fans.require_machine("M2")
+        with patch("fans.hardware_chip", return_value=None):
+            with self.assertRaisesRegex(SystemExit, "no identificado"):
+                fans.probe(SimpleNamespace(binary=Path("/tmp/uhubctl")))
+
+    def test_chip_can_be_read_without_hostname(self):
+        import subprocess
+        rows = {"SPHardwareDataType": [{"chip_type": "Apple M2 Pro",
+                                       "machine_name": "MacM5"}]}
+        with patch("fans.subprocess.run", side_effect=[
+                subprocess.CalledProcessError(1, "sysctl"),
+                SimpleNamespace(stdout=json.dumps(rows))]):
+            self.assertEqual(fans.hardware_chip(), "Apple M2 Pro")
+
     def test_probe_invokes_only_verified_binary_without_arguments(self):
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp) / "uhubctl"
             p.touch()
-            with patch("fans.subprocess.run") as run, contextlib.redirect_stderr(io.StringIO()):
+            with patch("fans.hardware_chip", return_value="Apple M2 Pro"), \
+                    patch("fans.subprocess.run") as run, contextlib.redirect_stderr(io.StringIO()):
                 run.return_value.returncode = 0
                 self.assertEqual(fans.probe(SimpleNamespace(binary=p)), 0)
                 run.assert_called_once_with([str(p)], timeout=12)
