@@ -3,6 +3,8 @@
 Piloto local añadido al fork, sin cambios al código C ni al comportamiento de uhubctl.
 No requiere nube ni inferencia. Python 3.9+ y macOS para tomar la lectura; el visor
 y las pruebas no necesitan macOS. La señal es el estado térmico de macOS, no grados.
+El emisor y el diagnóstico verifican el chip real: M5 Max o M2 Pro, según
+corresponda. El nombre de red y el rótulo de Work no se usan como identidad.
 
 ## Piloto en las dos Macs
 
