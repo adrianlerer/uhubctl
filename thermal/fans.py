@@ -16,11 +16,41 @@ STATE = ("nominal", "fair", "serious", "critical")
 LABEL = {"nominal": "normal", "fair": "elevado", "serious": "serio",
          "critical": "crítico", "unknown": "sin datos"}
 NAMES = ("M5", "M2")
+CHIPS = {"M5": "Apple M5 Max", "M2": "Apple M2 Pro"}
 READ_THERMAL = ('ObjC.import("Foundation"); '
                 'String($.NSProcessInfo.processInfo.thermalState);')
 NOTIFY = ('on run argv\n'
           'display notification (item 1 of argv) with title "Ventiladores Mac"\n'
           'end run')
+
+
+def hardware_chip():
+    """Obtain chip identity, never the computer name or Dot label."""
+    for command in (["/usr/sbin/sysctl", "-n", "machdep.cpu.brand_string"],
+                    ["/usr/sbin/system_profiler", "SPHardwareDataType", "-json"]):
+        try:
+            result = subprocess.run(command, check=True, capture_output=True,
+                                    text=True, timeout=8)
+            if command[0].endswith("system_profiler"):
+                rows = json.loads(result.stdout)["SPHardwareDataType"]
+                if len(rows) != 1:
+                    continue
+                value = rows[0].get("chip_type")
+            else:
+                value = result.stdout.strip()
+            if value in CHIPS.values():
+                return value
+        except (OSError, ValueError, TypeError, KeyError, AttributeError,
+                subprocess.SubprocessError):
+            continue
+    return None
+
+
+def require_machine(machine):
+    found = hardware_chip()
+    if found != CHIPS[machine]:
+        raise SystemExit(f"{machine} requiere {CHIPS[machine]}; "
+                         f"chip comprobado: {found or 'no identificado'}. Sin lecturas publicadas.")
 
 
 def thermal():
@@ -112,6 +142,7 @@ def sample(args):
         raise SystemExit("La carpeta debe estar en el volumen indicado.")
     if args.mount and not os.path.ismount(args.mount):
         raise SystemExit("El volumen SMB no está montado.")
+    require_machine(args.machine)
     advice = Advice()
     lock_dir = Path.home() / ".cache" / "uhubctl-thermal"
     lock_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -160,6 +191,7 @@ def view(args):
 
 
 def probe(args):
+    require_machine("M2")
     if not args.binary.is_absolute() or not args.binary.is_file():
         raise SystemExit("Indique la ruta absoluta del binario verificado de uhubctl.")
     try:
@@ -184,7 +216,7 @@ def main():
     v.add_argument("--directory", type=Path, required=True)
     v.add_argument("--follow", action="store_true")
     v.add_argument("--notify", action="store_true")
-    p = sub.add_parser("probe", help="listar hubs con uhubctl, sin acciones")
+    p = sub.add_parser("probe", help="listar hubs en M2 Pro con uhubctl, sin acciones")
     p.add_argument("--binary", type=Path, required=True)
     args = parser.parse_args()
     return {"sample": sample, "view": view, "probe": probe}[args.command](args)
