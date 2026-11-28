@@ -114,3 +114,31 @@ class PanelTests(unittest.TestCase):
         key.chmod(0o644)
         with self.assertRaises(ValueError):
             panel_server.load_key(key)
+
+    def test_cpu_sensor_is_only_m2_and_expires(self):
+        path = self.root / "fanctl-state.json"
+        now = time.time()
+        data = {"version":1, "saved":now, "status":{}, "m2_only":True,
+                "cpu_c_m2":47.25, "cpu_source_m2":"macmon"}
+        fanctl.write_json(path, data)
+        snap = panel_server.snapshot(now)
+        self.assertTrue(snap["m2_only"])
+        self.assertEqual({row["id"]:row["celsius"] for row in snap["machines"]},
+                         {"M5":None,"M2":47.25})
+        self.assertIsNone(panel_server.snapshot(now+100)["machines"][1]["celsius"])
+
+    def test_macmon_samples_only_one_value_and_rejects_invalid(self):
+        with patch("fanctl.subprocess.run") as invoke:
+            for val, expected in ((42.2,42.2), (None,None), (0,None), (True,None), (121,None)):
+                invoke.return_value.stdout = json.dumps({"temp":{"cpu_temp_avg":val}})
+                self.assertEqual(fanctl.read_cpu_c(Path("/opt/bin/macmon")), expected)
+            self.assertEqual(invoke.call_args.args[0], ["/opt/bin/macmon","pipe","-s","1","-i","500"])
+
+    def test_m2_only_never_accesses_smb(self):
+        read = fanctl.make_reader({"controller":"M2", "share_directory":"/Volumes/SMB",
+                                   "share_mount":"/Volumes/SMB"}, True)
+        with patch("fans.thermal", return_value="nominal"), patch("fans.load") as load, patch("fanctl.os.path.ismount") as mount:
+            self.assertEqual(read("M2", 0), "nominal")
+            self.assertEqual(read("M5", 0), "unknown")
+            load.assert_not_called()
+            mount.assert_not_called()

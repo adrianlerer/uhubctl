@@ -53,7 +53,11 @@ def snapshot(now):
         if not isinstance(rows, dict):
             raise ValueError
     except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError):
-        saved, rows = None, {}
+        saved, rows, data = None, {}, {}
+    celsius = data.get("cpu_c_m2")
+    if (data.get("cpu_source_m2") != "macmon" or type(celsius) not in (int, float)
+            or not 0 < celsius <= 120):
+        celsius = None
     cards = []
     for name in fanctl.NAMES:
         row = rows.get(name)
@@ -65,9 +69,10 @@ def snapshot(now):
         cards.append({"id": name, "state": level if level in fans.STATE else None,
                       "decision": want if want in ("on", "off") else None,
                       "reason": why if isinstance(why, str) else None,
-                      "keep_on": keep[name], "celsius": None, "fan": None})
+                      "keep_on": keep[name], "celsius": celsius if name == "M2" else None, "fan": None})
     return {"mode": "simulation", "saved": saved, "age_seconds": int(now - saved)
-            if saved is not None else None, "machines": cards, "physical_control": False}
+            if saved is not None else None, "machines": cards, "physical_control": False,
+            "m2_only": data.get("m2_only") is True}
 
 
 def handler(key, remote_origin=None):

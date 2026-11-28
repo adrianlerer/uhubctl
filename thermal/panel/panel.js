@@ -13,12 +13,15 @@ function draw(data) {
     : "Controlador M2 · Último ciclo hace " + data.age_seconds + " s";
   for (const el of cards) {
     const row = data.machines.find((m) => m.id === el.dataset.machine);
+    el.hidden = data.m2_only === true && row.id === "M5";
     const t = el.querySelector(".thermal");
     t.textContent = Object.hasOwn(heat,row.state) ? heat[row.state] : "Sin datos";
     t.dataset.heat = row.state ?? "";
     el.querySelector(".decision").textContent = row.decision === "on" ? "Encender"
       : row.decision === "off" ? "Apagar" : "Sin datos";
-    el.querySelector(".reason").textContent = (row.reason ? row.reason + ". " : "") + "°C no disponible.";
+    el.querySelector(".cpu").textContent = Number.isFinite(row.celsius)
+      ? new Intl.NumberFormat("es-AR",{maximumFractionDigits:1}).format(row.celsius) + " °C" : "Sin datos";
+    el.querySelector(".reason").textContent = row.reason ?? "Sin lectura térmica reciente.";
     el.querySelector(".preference").textContent = "Preferencia: " + (row.keep_on ? "priorizar encendido" : "automático");
     for (const b of el.querySelectorAll("button")) b.setAttribute("aria-pressed", String((b.dataset.keep === "true") === row.keep_on));
   }
@@ -37,9 +40,9 @@ async function refresh() {
     connection.textContent = "Panel desconectado · No se conoce el estado actual";
     online = false;
     for (const el of cards) {
-      for (const sel of [".thermal",".decision"]) el.querySelector(sel).textContent = "Sin datos";
+      for (const sel of [".thermal",".decision",".cpu"]) el.querySelector(sel).textContent = "Sin datos";
       delete el.querySelector(".thermal").dataset.heat;
-      el.querySelector(".reason").textContent = "Temperatura en °C no disponible.";
+      el.querySelector(".reason").textContent = "Sin lectura térmica reciente.";
       el.querySelector(".preference").textContent = "Preferencia: sin datos";
       for (const b of el.querySelectorAll("button")) b.removeAttribute("aria-pressed");
     }

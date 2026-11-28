@@ -195,18 +195,33 @@ def show(status, out=None):
           f"hub: {POWER[status.logical]} | físico: {status.physical}", file=out or sys.stdout)
 
 
-def make_reader(config):
+def make_reader(config, m2_only=False):
     directory, mount = Path(config["share_directory"]), config.get("share_mount")
     local = config["controller"]
 
     def read(machine, now):
         if machine == local:
             return fans.thermal()
-        if mount and not os.path.ismount(mount):
+        if m2_only or (mount and not os.path.ismount(mount)):
             return "unknown"
         return fans.load(directory / (machine + ".json"), machine, now,
                          config["sample_stale_s"])[0]
     return read
+
+
+def read_cpu_c(binary):
+    """Fresh CPU average, never inferred from thermal pressure."""
+    if binary is None:
+        return None
+    try:
+        out = subprocess.run([str(binary), "pipe", "-s", "1", "-i", "500"],
+                             capture_output=True, text=True, check=True, timeout=4)
+        value = json.loads(out.stdout)["temp"]["cpu_temp_avg"]
+        if type(value) in (int, float) and math.isfinite(value) and 0 < value <= 120:
+            return value
+    except (OSError, ValueError, KeyError, TypeError, OverflowError, subprocess.SubprocessError):
+        pass
+    return None
 
 
 def run(args):
@@ -215,6 +230,8 @@ def run(args):
                          "Falta validar el corte independiente de 5 V y el retorno seguro.")
     config, limits = load_config(args.config)
     fans.require_machine(config["controller"])
+    if args.macmon and (not args.macmon.is_absolute() or not args.macmon.is_file()):
+        raise SystemExit("--macmon debe apuntar a un ejecutable local verificado.")
     STATE_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
     state_path = STATE_DIR / "fanctl-state.json"
     with (STATE_DIR / "fanctl.lock").open("a") as lock:
@@ -223,7 +240,7 @@ def run(args):
         except BlockingIOError:
             raise SystemExit("Ya hay un controlador en ejecución en esta Mac.")
         now = time.time()
-        supervisor = Supervisor(limits, make_reader(config),
+        supervisor = Supervisor(limits, make_reader(config, args.m2_only),
                                 lambda: read_overrides(STATE_DIR / "fanctl-override.json"),
                                 None, (), now, load_history(state_path, limits, now))
         print("Modo: simulación (no se acciona ningún puerto)", file=sys.stderr)
@@ -231,12 +248,14 @@ def run(args):
         while True:
             now = time.time()
             result = supervisor.tick(now)
-            for name in NAMES:
+            cpu_c = read_cpu_c(args.macmon)
+            for name in ("M2",) if args.m2_only else NAMES:
                 show(result[name])
             sys.stdout.flush()
             write_json(state_path, {
                 "version": 1, "saved": now, "tick_s": config["tick_s"],
-                    "off_history": supervisor.history(),
+                    "off_history": supervisor.history(), "m2_only": args.m2_only,
+                    "cpu_c_m2": cpu_c, "cpu_source_m2": "macmon" if args.macmon else None,
                 "status": {name: result[name]._asdict() for name in NAMES}})
             if args.once:
                 return 0
@@ -371,6 +390,8 @@ def main(argv=None):
     r.add_argument("--live", action="store_true", help=argparse.SUPPRESS)
     r.add_argument("--confirm", help=argparse.SUPPRESS)
     r.add_argument("--once", action="store_true")
+    r.add_argument("--m2-only", action="store_true", help="no consultar SMB ni M5")
+    r.add_argument("--macmon", type=Path, help="binario local para CPU promedio en °C")
     d = sub.add_parser("diagnose", help="sólo lectura; nunca cambia un puerto")
     d.add_argument("--config", type=Path, required=True)
     d.add_argument("--candidate", help="ubicación del hub de ventiladores a evaluar")

@@ -110,3 +110,13 @@ autenticación de Vercel. El enlace privado se escribe en el navegador;
 no se envía, guarda ni configura en Vercel. El portal abre el panel
 privado en el dispositivo cliente; no actúa como puente ni contiene
 telemetría. Si la M2 está apagada, Vercel no puede reemplazarla.
+
+### Sólo M2, sin depender de la M5
+
+    python3 thermal/fanctl.py run --config thermal/fanctl.example.json --m2-only
+
+Para ver también el promedio de sensores de CPU en °C, agregar
+`--macmon /ruta/absoluta/a/macmon` si [macmon](https://github.com/vladkens/macmon)
+ya está instalado y verificado localmente. No usa sudo. Si el sensor no devuelve
+una lectura, se muestra «Sin datos», no 0. No es una temperatura global de
+la Mac. No se usa este número para accionar hardware; USB sigue deshabilitado.
