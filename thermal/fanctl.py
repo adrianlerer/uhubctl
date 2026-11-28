@@ -235,18 +235,27 @@ def run(args):
                 show(result[name])
             sys.stdout.flush()
             write_json(state_path, {
-                "version": 1, "saved": now, "off_history": supervisor.history(),
+                "version": 1, "saved": now, "tick_s": config["tick_s"],
+                    "off_history": supervisor.history(),
                 "status": {name: result[name]._asdict() for name in NAMES}})
             if args.once:
                 return 0
             time.sleep(config["tick_s"])
 
-def override(args):
+def update_overrides(machine, keep_on):
+    STATE_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
     path = STATE_DIR / "fanctl-override.json"
-    keep = read_overrides(path)
-    for name in NAMES if args.machine == "all" else (args.machine,):
-        keep[name] = not args.clear
-    write_json(path, {"version": 1, "keep_on": keep})
+    with (STATE_DIR / "fanctl-override.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        keep = read_overrides(path)
+        for name in NAMES if machine == "all" else (machine,):
+            keep[name] = keep_on
+        write_json(path, {"version": 1, "keep_on": keep})
+    return keep
+
+
+def override(args):
+    keep = update_overrides(args.machine, not args.clear)
     for name in NAMES:
         print(f"{name}: " + ("dejar encendido" if keep[name] else "automático"))
     return 0

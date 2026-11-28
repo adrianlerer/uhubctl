@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="es-AR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ventiladores Mac · Panel</title><link rel="stylesheet" href="/panel.css"><script src="/panel.js" defer></script></head>
+<body><main>
+<header><p class="eyebrow">CONTROL TÉRMICO · RED PRIVADA</p><h1>Ventiladores Mac</h1>
+<p class="intro">Estado de las dos Macs y preferencias de refrigeración.</p></header>
+<p class="notice"><strong>Modo simulación</strong> · Las órdenes no cambian los puertos USB.</p>
+<p id="connection" class="connection" aria-live="polite">Consultando a la M2…</p>
+<section class="cards" aria-label="Equipos">
+<article data-machine="M2"><p class="eyebrow">CONTROLADOR</p><h2>M2 Pro</h2><dl>
+<dt>Estado térmico</dt><dd class="thermal">Sin datos</dd><dt>Decisión</dt><dd class="decision">Sin datos</dd>
+<dt>Ventilador físico</dt><dd>Sin verificar</dd></dl><p class="reason">Temperatura en °C no disponible.</p>
+<div class="actions"><button data-keep="true" disabled>Priorizar encendido</button><button data-keep="false" disabled>Volver a automático</button></div><p class="preference">Preferencia: sin datos</p></article>
+<article data-machine="M5"><p class="eyebrow">LECTURA REMOTA</p><h2>M5 Max</h2><dl>
+<dt>Estado térmico</dt><dd class="thermal">Sin datos</dd><dt>Decisión</dt><dd class="decision">Sin datos</dd>
+<dt>Ventilador físico</dt><dd>Sin verificar</dd></dl><p class="reason">Temperatura en °C no disponible.</p>
+<div class="actions"><button data-keep="true" disabled>Priorizar encendido</button><button data-keep="false" disabled>Volver a automático</button></div><p class="preference">Preferencia: sin datos</p></article>
+</section><p id="feedback" class="connection" role="status"></p>
+<footer>La M2 calcula ambas decisiones. El ventilador real sólo puede validarse físicamente.</footer>
+</main></body></html>

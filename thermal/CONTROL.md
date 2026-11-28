@@ -75,3 +75,38 @@ la configuración de macOS o escriben la autorización en SMB.
 La ficha de autorización es un ejemplo para registrar evidencia, no un
 permiso ni una forma de activar esta versión. No se realizó ninguna de
 las pruebas físicas. Véase [uhubctl](https://github.com/mvp/uhubctl#usb-30-duality-note).
+
+## Panel web: Mac, Mac e iPhone
+
+El panel se ejecuta en la M2 y muestra ambos equipos. Usa el mismo estado
+y las mismas preferencias que `fanctl.py`; no agrega otro controlador.
+Primero iniciar el muestreo M5 y el controlador M2 descritos arriba, con
+la carpeta SMB privada ya disponible. En la M2, desde una copia local:
+
+    python3 thermal/panel_server.py init-key
+    python3 thermal/panel_server.py serve
+
+Abrir `http://127.0.0.1:8765` en la M2. Usuario: `panel`. La clave nueva
+queda en `~/.cache/uhubctl-thermal/panel.key`; no copiar a SMB, a Vercel
+ni a un chat. `init-key` no reemplaza una clave existente. El panel
+muestra el estado, la decisión, el último ciclo y la distinción con el
+ventilador real. Si el dato vence, aparece «Sin datos». «Priorizar
+encendido» y «Volver a automático» guardan la preferencia en la M2; se
+aplica a la simulación en el siguiente ciclo.
+
+Para M5 e iPhone, usar **Tailscale Serve, no Funnel**, en una red privada
+que incluya los tres dispositivos, con el acceso limitado al usuario
+autorizado. Antes de configurar nada, revisar `tailscale serve status`
+en la M2 y confirmar que no se sobreescribe otro servicio. El servidor
+local permanece enlazado a `127.0.0.1`. Cuando ya esté confirmada la URL
+privada exacta, reiniciar sólo el panel con
+`--remote-origin https://equipo.red.ts.net` y apuntar Tailscale Serve a
+`http://127.0.0.1:8765`. Verificar con credenciales desde M2, M5 e iPhone,
+y sin ellas (debe rechazar). No habilitar túnel público ni abrir el
+router. Documentación: https://tailscale.com/docs/features/tailscale-serve.
+
+`thermal/portal` es la entrada opcional de Vercel, protegida con
+autenticación de Vercel. El enlace privado se escribe en el navegador;
+no se envía, guarda ni configura en Vercel. El portal abre el panel
+privado en el dispositivo cliente; no actúa como puente ni contiene
+telemetría. Si la M2 está apagada, Vercel no puede reemplazarla.
