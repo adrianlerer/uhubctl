@@ -1,0 +1,21 @@
+{
+ "version": 1,
+ "controller": "M2",
+ "share_directory": "/Volumes/ThermalPrivado",
+ "share_mount": "/Volumes/ThermalPrivado",
+ "sample_stale_s": 90,
+ "tick_s": 30,
+ "route": "uhubctl",
+ "uhubctl_binary": null,
+ "authorization_file": null,
+ "machines": {
+  "M5": {"source": "thermal_state", "on_level": "fair", "off_level": "nominal",
+         "immediate_level": "serious", "on_stable_s": 180, "off_stable_s": 300,
+         "min_on_s": 600, "min_off_s": 120, "max_off_per_window": 4,
+         "window_s": 3600, "max_gap_s": 90},
+  "M2": {"source": "thermal_state", "on_level": "serious", "off_level": "nominal",
+         "immediate_level": "critical", "on_stable_s": 120, "off_stable_s": 600,
+         "min_on_s": 900, "min_off_s": 120, "max_off_per_window": 3,
+         "window_s": 3600, "max_gap_s": 90}
+ }
+}

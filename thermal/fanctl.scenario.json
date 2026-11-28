@@ -1,0 +1,11 @@
+{
+ "tick_s": 30,
+ "steps": [
+  [30, "nominal", "nominal"],
+  [8, "fair", "nominal"],
+  [4, null, "fair"],
+  [30, "nominal", "serious"],
+  [2, "critical", "nominal"],
+  [40, "nominal", "nominal"]
+ ]
+}

@@ -52,3 +52,10 @@ en este piloto. Si el hub viejo no corta 5 V por separado, mantener los avisos
 y usar alimentación independiente para el control de los ventiladores.
 
     python3 -m unittest discover -s thermal -v
+
+## Control de ventiladores (MVP en simulación)
+
+`fanctl.py` agrega la decisión de encendido y apagado sobre estas lecturas.
+En esta versión sólo simula: no acciona puertos y rechaza el modo real. `fans.py` no cambia: sigue sin
+comandos de encendido o apagado. Arquitectura, uso y lista de aceptación
+física en `CONTROL.md`.

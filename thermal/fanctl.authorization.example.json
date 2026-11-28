@@ -1,0 +1,22 @@
+{
+ "version": 1,
+ "route": "uhubctl",
+ "uhubctl_sha256": "COPIAR DE diagnose --candidate",
+ "hub": {
+  "location": "COPIAR, por ejemplo 2-1.4.3",
+  "description": "COPIAR TEXTUAL DE diagnose --candidate",
+  "dock_location": "COPIAR, por ejemplo 2-1.4",
+  "protected_locations": ["la del dock y toda otra que nunca se toca"],
+  "exclusive_to_fans": false
+ },
+ "ports": {
+  "M5": {"port": 0, "tested_on": "", "operator": "",
+         "vbus_cut_observed": false, "other_fan_unaffected": false,
+         "on_restored_observed": false, "default_on_after_replug": false},
+  "M2": {"port": 0, "tested_on": "", "operator": "",
+         "vbus_cut_observed": false, "other_fan_unaffected": false,
+         "on_restored_observed": false, "default_on_after_replug": false}
+ },
+ "authorized_by": "",
+ "statement": ""
+}
